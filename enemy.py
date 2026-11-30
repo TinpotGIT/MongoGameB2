@@ -7,13 +7,13 @@ class Enemy(Entity):
 
     dropables: list[Item]
 
-    def __init__(self, _name, _hp, _max_hp, _attack, _defense, _dropables):
-        self.name = _name
-        self.hp = _hp
-        self.max_hp = _max_hp
-        self.attack = _attack
-        self.defense = _defense
-        self.dropables = _dropables
+    def __init__(self, name, hp, max_hp, attack, defense, dropables = None):
+        self.name = name
+        self.hp = hp
+        self.max_hp = max_hp
+        self.attack = attack
+        self.defense = defense
+        self.dropables = dropables if dropables is not None else []
 
     #drop_loot():
     #   crée une liste vide d'item

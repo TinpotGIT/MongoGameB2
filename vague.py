@@ -1,5 +1,5 @@
 from enemy import Enemy
-from random import choice
+import random
 
 from player import Player
 from affichage import Affichage
@@ -21,18 +21,23 @@ class Vague():
     def pick_enemies(self, vague_list, enemy_list):
         self.monsters = []
         vague = self.get_vague(self, vague_list)
+        monster_list = vague["monsters"]
+        for i in range(len(monster_list)):
+            random_monster = enemy_list[random.randint(0, len(monster_list)-1)]
+            self.monsters.append(random_monster)
+
+
 
     def get_vague(self, vague_list):
         for vague in vague_list:
-            vague = dict(vague)
             if vague["start_number"] <= self.vague_actuel <= vague["end_number"]:
                 return vague
     
     #def get_difficulty():
     #   renvoie le lap, donc 1 + le modulo de vague_actuel sur 30
 
-    def get_difficulty(self, difficulty_list):
-        return difficulty_list[1 + (self.vague_actuel % 30)]
+    def get_difficulty(self):
+        return 1 + (self.vague_actuel % 30)
 
     #def play_vague(player: Player):
     #   monster = pick_enemies(self)
@@ -52,9 +57,6 @@ class Vague():
             for char in player.team:
                 if char.is_alive():
                     char.play_turn(monsters, affichage, player)
-
-def apply_difficulty(difficulty_list: list):
-    pass
 
 def are_monsters_alive(monsters: list[Enemy]):
     for monster in monsters:

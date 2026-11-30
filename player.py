@@ -13,14 +13,14 @@ class Player():
     team: list[Character]
     inventory: list[Item]
 
-    def __init__(self, _name, _score, _team, _inventory):
-        self.name = _name
-        self.score = _score
-        self.team = _team
-        self.inventory = _inventory
+    def __init__(self, name, score, team, inventory):
+        self.name = name
+        self.score = score
+        self.team = team
+        self.inventory = inventory
 
     def __str__(self):
-        print(f"------------- {self.name} -------------")
+        print(f"Name : {self.name} ")
         print(f"Score : {self.score}")
         print(f"Team : {self.team}")
         print(f"Inventory : {self.inventory}")

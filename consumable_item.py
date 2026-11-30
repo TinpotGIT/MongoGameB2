@@ -3,13 +3,13 @@ from entity import Entity
 
 class Consumable(Item):
 
-    def __init__(self, _name, _description, _drop_rate, _rarity, _item_type, _stats):
-        self.name = _name
-        self.description = _description
-        self.drop_rate = _drop_rate
-        self.rarity = _rarity
-        self.item_type = _item_type
-        self.stats = _stats
+    def __init__(self, name, description, drop_rate, rarity, item_type, stats):
+        self.name = name
+        self.description = description
+        self.drop_rate = drop_rate
+        self.rarity = rarity
+        self.item_type = item_type
+        self.stats = stats
 
     #use(target: Entity):
     #   pour chaque stats dans le dict de stats

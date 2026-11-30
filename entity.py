@@ -5,18 +5,15 @@ class Entity:
     attack: int
     defense: int
 
-    def __init__(self, _name, _hp, _max_hp, _attack, _defense):
-        self.name = _name
-        self.hp = _hp
-        self.max_hp = _max_hp
-        self.attack = _attack
-        self.defense = _defense
+    def __init__(self, name, hp, max_hp, attack, defense):
+        self.name = name
+        self.hp = hp
+        self.max_hp = max_hp
+        self.attack = attack
+        self.defense = defense
 
     def __str__(self):
-        print(f"------------- {self.name} -------------")
-        print(f"Hp : {self.hp}/{self.max_hp}")
-        print(f"Attack : {self.attack}")
-        print(f"Defense : {self.defense}")
+        return(f"Name : {self.name}\nHp : {self.hp}/{self.max_hp}\nAttack : {self.attack}\nDefense : {self.defense}")
     
     #is alive(self):
     #   si self.pv <= 0:
@@ -55,7 +52,7 @@ class Entity:
     #attack(self, entity)
     #appel take_damage de l'entity pour les degats
 
-    def attack_entity(self, enemy: Entity):
+    def attack_entity(self, enemy):
         enemy.take_damage(self.attack)
 
     def play_turn():
