@@ -92,19 +92,19 @@ CREATE TABLE IF NOT EXISTS "Save" (
 );
 
 CREATE TABLE IF NOT EXISTS "CharacterSave" (
-	"name" TEXT NOT NULL,
+	"id" INTEGER NOT NULL,
+	"name" TEXT,
 	"hp" INTEGER,
 	"id_save" INTEGER,
-	PRIMARY KEY("name"),
-	FOREIGN KEY ("name") REFERENCES "CharacterEquipment"("character_name")
-	ON UPDATE NO ACTION ON DELETE NO ACTION
+	PRIMARY KEY("id")
 );
 
 CREATE TABLE IF NOT EXISTS "MonsterSave" (
-	"name" TEXT NOT NULL,
+	"id" INTEGER NOT NULL,
+	"name" TEXT,
 	"hp" INTEGER,
 	"id_save" INTEGER,
-	PRIMARY KEY("name"),
+	PRIMARY KEY("id"),
 	FOREIGN KEY ("name") REFERENCES "Monster"("name")
 	ON UPDATE NO ACTION ON DELETE NO ACTION
 );
@@ -118,17 +118,19 @@ CREATE TABLE IF NOT EXISTS "Score" (
 
 CREATE TABLE IF NOT EXISTS "CharacterEquipment" (
 	"id" INTEGER NOT NULL,
-	"character_name" TEXT,
+	"id_charactersave" INTEGER,
 	"item_name" TEXT,
 	PRIMARY KEY("id"),
 	FOREIGN KEY ("item_name") REFERENCES "Item"("name")
+	ON UPDATE NO ACTION ON DELETE NO ACTION,
+	FOREIGN KEY ("id_charactersave") REFERENCES "CharacterSave"("id")
 	ON UPDATE NO ACTION ON DELETE NO ACTION
 );
 
 CREATE TABLE IF NOT EXISTS "Inventory" (
 	"id_save" INTEGER NOT NULL,
-	"item_name" TEXT,
-	PRIMARY KEY("id_save"),
+	"item_name" TEXT NOT NULL,
+	PRIMARY KEY("id_save", "item_name"),
 	FOREIGN KEY ("id_save") REFERENCES "Save"("id")
 	ON UPDATE NO ACTION ON DELETE NO ACTION,
 	FOREIGN KEY ("item_name") REFERENCES "Item"("name")
@@ -146,13 +148,12 @@ INSERT OR IGNORE INTO "Difficulty" ("lap", "health_multiplier", "defense_multipl
 INSERT OR IGNORE INTO "Item" ("name", "item_type", "rarity", "consumable") VALUES
 	('Potion', 'consumable', 'Common', 1),
 	('Grande Potion', 'consumable', 'Rare', 1),
-	('Épée de Fer', 'weapon', 'Common', 0),
+	('Casque de Fer', 'armor', 'Common', 0),
 	('Bouclier de Bois', 'armor', 'Common', 0),
-	('Épée Légendaire', 'weapon', 'Legendary', 0),
-	('Anneau de Force', 'accessory', 'Rare', 0),
+	('Bottes de Cuir', 'armor', 'Rare', 0),
 	('Elixir de Mana', 'consumable', 'Rare', 1),
 	('Armure du Dragon', 'armor', 'Legendary', 0),
-	('Lame Fantôme', 'weapon', 'Epic', 0);
+	('Gantelets du Dragon', 'armor', 'Epic', 0);
 
 INSERT OR IGNORE INTO "Rarity" ("name", "drop_rate") VALUES
 	('Common', 0.60),
@@ -160,17 +161,24 @@ INSERT OR IGNORE INTO "Rarity" ("name", "drop_rate") VALUES
 	('Epic', 0.08),
 	('Legendary', 0.02);
 
--- Effets des objets
+-- Effets des objets (plusieurs effets possibles pour un même objet)
 INSERT OR IGNORE INTO "Effect" ("id", "type", "value", "item_name") VALUES
 	(1, 'heal', 50, 'Potion'),
-	(2, 'heal', 120, 'Grande Potion'),
-	(3, 'attack', 15, 'Épée de Fer'),
-	(4, 'defense', 10, 'Bouclier de Bois'),
-	(5, 'attack', 50, 'Épée Légendaire'),
-	(6, 'attack', 25, 'Anneau de Force'),
-	(7, 'mana', 80, 'Elixir de Mana'),
-	(8, 'defense', 60, 'Armure du Dragon'),
-	(9, 'attack', 35, 'Lame Fantôme');
+	(2, 'speed', 5, 'Potion'),
+	(3, 'heal', 120, 'Grande Potion'),
+	(4, 'defense', 12, 'Grande Potion'),
+	(5, 'defense', 8, 'Casque de Fer'),
+	(6, 'health', 20, 'Casque de Fer'),
+	(7, 'defense', 10, 'Bouclier de Bois'),
+	(8, 'attack', 4, 'Bouclier de Bois'),
+	(9, 'defense', 18, 'Bottes de Cuir'),
+	(10, 'speed', 12, 'Bottes de Cuir'),
+	(11, 'defense', 25, 'Armure du Dragon'),
+	(12, 'health', 40, 'Armure du Dragon'),
+	(13, 'mana', 80, 'Elixir de Mana'),
+	(14, 'heal', 30, 'Elixir de Mana'),
+	(15, 'defense', 35, 'Gantelets du Dragon'),
+	(16, 'attack', 15, 'Gantelets du Dragon');
 
 -- Monstres
 INSERT OR IGNORE INTO "Monster" ("name", "hp", "defense", "attack") VALUES
@@ -183,24 +191,29 @@ INSERT OR IGNORE INTO "Monster" ("name", "hp", "defense", "attack") VALUES
 
 INSERT OR IGNORE INTO "MonsterDrops" ("id", "monster_name", "item_name") VALUES
 	(1, 'Slime', 'Potion'),
-	(2, 'Gobelin', 'Épée de Fer'),
+	(2, 'Gobelin', 'Casque de Fer'),
 	(3, 'Gobelin', 'Bouclier de Bois'),
-	(4, 'Orc', 'Anneau de Force'),
+	(4, 'Orc', 'Bottes de Cuir'),
 	(5, 'Squelette', 'Grande Potion'),
-	(6, 'Dragon', 'Épée Légendaire'),
+	(6, 'Dragon', 'Gantelets du Dragon'),
 	(7, 'Dragon', 'Armure du Dragon'),
 	(8, 'Loup Noir', 'Elixir de Mana'),
-	(9, 'Dragon', 'Lame Fantôme');
+	(9, 'Dragon', 'Bottes de Cuir');
 
--- Vagues
+-- Vagues : plusieurs monstres dans chaque vague
 INSERT OR IGNORE INTO "WaveMonsters" ("id", "monster_name", "wave_id") VALUES
 	(1, 'Slime', 1),
 	(2, 'Loup Noir', 1),
-	(3, 'Gobelin', 2),
-	(4, 'Squelette', 2),
-	(5, 'Orc', 3),
-	(6, 'Gobelin', 3),
-	(7, 'Dragon', 4);
+	(3, 'Gobelin', 1),
+	(4, 'Gobelin', 2),
+	(5, 'Squelette', 2),
+	(6, 'Loup Noir', 2),
+	(7, 'Orc', 3),
+	(8, 'Gobelin', 3),
+	(9, 'Squelette', 3),
+	(10, 'Dragon', 4),
+	(11, 'Orc', 4),
+	(12, 'Squelette', 4);
 
 INSERT OR IGNORE INTO "Wave" ("id", "start_number", "end_number") VALUES
 	(1, 1, 3),
@@ -208,19 +221,45 @@ INSERT OR IGNORE INTO "Wave" ("id", "start_number", "end_number") VALUES
 	(3, 7, 9),
 	(4, 10, 12);
 
--- Inventaires de personnages
-INSERT OR IGNORE INTO "CharacterEquipment" ("id", "character_name", "item_name") VALUES
-	(1, 'Chevalier', 'Épée de Fer'),
-	(2, 'Chevalier', 'Bouclier de Bois'),
-	(3, 'Mage', 'Lame Fantôme'),
-	(4, 'Ranger', 'Bouclier de Bois'),
-	(5, 'Voleur', 'Anneau de Force');
+-- Équipements de personnages : plusieurs équipements par personnage sauvegardé
+INSERT OR IGNORE INTO "CharacterEquipment" ("id", "id_charactersave", "item_name") VALUES
+	(1, 1, 'Bouclier de Bois'),
+	(2, 1, 'Casque de Fer'),
+	(3, 2, 'Bottes de Cuir'),
+	(4, 2, 'Gantelets du Dragon'),
+	(5, 3, 'Casque de Fer'),
+	(6, 3, 'Armure du Dragon'),
+	(7, 4, 'Bouclier de Bois'),
+	(8, 4, 'Gantelets du Dragon'),
+	(9, 5, 'Casque de Fer'),
+	(10, 5, 'Bottes de Cuir'),
+	(11, 6, 'Bottes de Cuir'),
+	(12, 6, 'Armure du Dragon'),
+	(13, 7, 'Bouclier de Bois'),
+	(14, 7, 'Bottes de Cuir'),
+	(15, 8, 'Casque de Fer'),
+	(16, 8, 'Gantelets du Dragon'),
+	(17, 9, 'Bouclier de Bois'),
+	(18, 9, 'Armure du Dragon');
 
--- Sauvegardes de personnages
-INSERT OR IGNORE INTO "CharacterSave" ("name", "hp", "id_save") VALUES
-	('Chevalier', 150, 1),
-	('Mage', 90, 2),
-	('Ranger', 110, 3);
+-- Sauvegardes de personnages : trois personnages dans l'équipe de chaque joueur
+INSERT OR IGNORE INTO "CharacterSave" ("id", "name", "hp", "id_save") VALUES
+	(1, 'Chevalier', 150, 1),
+	(2, 'Mage', 90, 1),
+	(3, 'Ranger', 110, 1),
+	(4, 'Chevalier', 150, 2),
+	(5, 'Mage', 90, 2),
+	(6, 'Voleur', 100, 2),
+	(7, 'Ranger', 110, 3),
+	(8, 'Mage', 90, 3),
+	(9, 'Voleur', 100, 3),
+	(10, 'Ranger', 110, 1),
+	(11, 'Chevalier', 150, 2),
+	(12, 'Mage', 90, 2),
+	(13, 'Ranger', 110, 2),
+	(14, 'Chevalier', 150, 3),
+	(15, 'Mage', 90, 3),
+	(16, 'Ranger', 110, 3);
 
 -- Personnages de base
 INSERT OR IGNORE INTO "Character" ("name", "hp", "defense", "attack") VALUES
@@ -230,11 +269,14 @@ INSERT OR IGNORE INTO "Character" ("name", "hp", "defense", "attack") VALUES
 	('Voleur', 100, 12, 42);
 
 -- Sauvegardes de monstres
-INSERT OR IGNORE INTO "MonsterSave" ("name", "hp", "id_save") VALUES
-	('Slime', 30, 1),
-	('Gobelin', 55, 1),
-	('Orc', 100, 2),
-	('Dragon', 300, 3);
+INSERT OR IGNORE INTO "MonsterSave" ("id", "name", "hp", "id_save") VALUES
+	(1, 'Slime', 30, 1),
+	(2, 'Gobelin', 55, 1),
+	(3, 'Loup Noir', 45, 1),
+	(4, 'Orc', 100, 2),
+	(5, 'Squelette', 70, 2),
+	(6, 'Dragon', 300, 3),
+	(7, 'Orc', 100, 3);
 
 -- Sauvegardes et inventaires
 INSERT OR IGNORE INTO "Save" ("id", "player_name", "score") VALUES
@@ -242,10 +284,19 @@ INSERT OR IGNORE INTO "Save" ("id", "player_name", "score") VALUES
 	(2, 'Bob', 980),
 	(3, 'Chloe', 2100);
 
+-- Plusieurs objets dans chaque inventaire
 INSERT OR IGNORE INTO "Inventory" ("id_save", "item_name") VALUES
 	(1, 'Potion'),
+	(1, 'Grande Potion'),
+	(1, 'Casque de Fer'),
+	(1, 'Bouclier de Bois'),
 	(2, 'Elixir de Mana'),
-	(3, 'Grande Potion');
+	(2, 'Bottes de Cuir'),
+	(2, 'Gantelets du Dragon'),
+	(3, 'Grande Potion'),
+	(3, 'Armure du Dragon'),
+	(3, 'Potion'),
+	(3, 'Elixir de Mana');
 
 -- Classement
 INSERT OR IGNORE INTO "Score" ("id", "value", "player_name") VALUES
@@ -253,3 +304,4 @@ INSERT OR IGNORE INTO "Score" ("id", "value", "player_name") VALUES
 	(2, 980, 'Bob'),
 	(3, 2100, 'Chloe'),
 	(4, 750, 'Dylan');
+
