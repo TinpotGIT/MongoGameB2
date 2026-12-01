@@ -1,3 +1,4 @@
+```mermaid
 erDiagram
 	Effect }o--|| Item : references
 	MonsterDrops }o--|| Monster : references
@@ -107,3 +108,4 @@ erDiagram
 		INTEGER id_save
 		TEXT(65535) item_name
 	}
+```
