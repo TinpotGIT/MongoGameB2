@@ -3,23 +3,20 @@
 Les données sont écrites en dur, MongoDB n'est pas nécessaire.
 """
 from affichage import Affichage
-from character import Character
-from enemy import Enemy
-from consumable_item import Consumable
-from equipable_item import Equipable
+from game_classes import Character, Consumable, Enemy, Equipable
 from model import CharacterSaveDB, MonsterSaveDB, SaveDB, ScoreDB
-from vue import (
+from vues import (
 	VueChargerSauvegarde,
-	vue_choix_cible,
+	VueChoixCible,
 	VueEcranTitre,
 	VueGameOver,
 	VueInfoTour,
-	vue_inventaire,
+	VueInventaire,
 	VueLeaderboard,
 	VueQuitter,
 	VueSelectionCibleObjet,
 	VueSelectionEquipe,
-	vue_tour_joueur,
+	VueTourJoueur,
 )
 
 # ===== Objets =====
@@ -96,7 +93,7 @@ sauvegardes = [
 ]
 
 evenement = (
-	f"{guerrier.name} inflige {guerrier.project_damage(goblin)} dégâts à {goblin.name}\n"
+	f"{guerrier.name} inflige {guerrier.ProjectDamage(goblin)} dégâts à {goblin.name}\n"
 	f"{orc.name} attaque {mage.name}"
 )
 
@@ -105,11 +102,11 @@ DEMOS = [
 	("VueEcranTitre", VueEcranTitre(), 4),
 	("VueSelectionEquipe", VueSelectionEquipe(team, personnages_disponibles),
 	 len(personnages_disponibles)),
-	("VueTourJoueur", vue_tour_joueur(team, guerrier, ennemis), 3),
-	("VueChoixCible", vue_choix_cible(team, guerrier, ennemis), len(ennemis)),
+	("VueTourJoueur", VueTourJoueur(team, guerrier, ennemis), 3),
+	("VueChoixCible", VueChoixCible(team, guerrier, ennemis), len(ennemis)),
 	("VueInfoTour", VueInfoTour(team, evenement, ennemis), 1),
-	("VueInventaire", vue_inventaire(inventaire, team), len(inventaire)),
-	("VueInventaire (vide)", vue_inventaire([], team), 1),
+	("VueInventaire", VueInventaire(inventaire, team), len(inventaire)),
+	("VueInventaire (vide)", VueInventaire([], team), 1),
 	("VueSelectionCibleObjet", VueSelectionCibleObjet(potion, team), len(team)),
 	("VueGameOver", VueGameOver(), 2),
 	("VueLeaderboard", VueLeaderboard(scores), 1),

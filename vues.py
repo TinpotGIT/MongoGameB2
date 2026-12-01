@@ -4,10 +4,9 @@ from rich.columns import Columns
 from rich.layout import Layout
 from typing import Callable
 from affichage import Affichage
-from model import SaveDB, ScoreDB
 
 
-OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer"]
+OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer", "Sauvegarder et quitter"]
 OPTIONS_ECRAN_TITRE = ["Nouvelle Partie",
                        "Charger Partie", "Leaderboard", "Quitter"]
 OPTIONS_GAME_OVER = ["Retour à l'écran titre", "Quitter"]
@@ -32,7 +31,6 @@ def create_columns(cols) -> Layout:
 def details_objet(objet) -> str:
 	lignes = [
 		objet.name,
-		objet.description,
 		f"Type : {objet.item_type}",
 		f"Rareté : {objet.rarity}",
 	]
@@ -42,7 +40,8 @@ def details_objet(objet) -> str:
 
 
 def details_sauvegarde(sauvegarde) -> str:
-	lignes = [f"Joueur : {sauvegarde.player_name}", f"Score : {sauvegarde.score}"]
+	lignes = [f"Joueur : {sauvegarde.player_name}", f"Score : {sauvegarde.score}",
+	          f"Vague : {sauvegarde.vague_actuelle}"]
 	lignes += ["", "Équipe"]
 	lignes += [f"{perso.name} - PV {perso.hp}" for perso in sauvegarde.equipe]
 	lignes += ["", "Monstres"]
@@ -52,7 +51,7 @@ def details_sauvegarde(sauvegarde) -> str:
 	return "\n".join(lignes)
 
 
-def vue_inventaire(inventaire: List, team: List) -> Callable:
+def VueInventaire(inventaire: List, team: List) -> Callable:
 	def create_details_info(index: int) -> str:
 		if not inventaire:
 			return "Inventaire vide"
@@ -117,7 +116,7 @@ def VueSelectionCibleObjet(objet, team: List) -> Callable:
 	return inner_VueSelectionCibleObjet
 
 
-def vue_tour_joueur(team: List, perso, ennemis: List) -> Callable:
+def VueTourJoueur(team: List, perso, ennemis: List) -> Callable:
 
 	def inner_VueTourJoueur(index: int):
 		selected_box = Affichage.create_info_box(
@@ -152,7 +151,7 @@ def vue_tour_joueur(team: List, perso, ennemis: List) -> Callable:
 	return inner_VueTourJoueur
 
 
-def vue_choix_cible(team: List, perso, ennemis: List) -> Callable:
+def VueChoixCible(team: List, perso, ennemis: List) -> Callable:
 	def inner_VueChoixCible(index: int):
 
 		PersoBox = Affichage.create_info_box(
