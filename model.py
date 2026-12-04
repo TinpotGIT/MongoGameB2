@@ -66,15 +66,16 @@ class MonsterDB:
         }
 
     @classmethod
-    def from_dict(cls, db, data: Dict) -> "MonsterDB":
+    def from_dict(cls, db, data: tuple) -> "MonsterDB":
         db.execute(f"SELECT item_name FROM MonsterDrops where monster_name = ?", (data[0],))
         items = db.fetchall()
+        print(items)
         return cls(
             name=data[0],
             hp=data[1],
             defense=data[2],
             attack=data[3],
-            dropable=[Item.get_from_name(db, item_name)
+            dropable=[Item.get_from_name(db, item_name[0])
                       for item_name in items]
         )
 
@@ -83,7 +84,7 @@ class MonsterDB:
         db.execute(f"SELECT * FROM Monster")
         table = db.fetchall()
         return [cls.from_dict(db, result) for result in table]
-
+    
     @classmethod
     def find_by_name(cls, db : sqlite3.Cursor, name: str) -> Optional["MonsterDB"]:
         db.execute(f"SELECT * FROM Monster where name = ?", (name,))
@@ -118,7 +119,7 @@ class ScoreDB:
         }
 
     @classmethod
-    def from_dict(cls, db : sqlite3.Cursor, data: tuple[int, int, str]) -> "ScoreDB":
+    def from_dict(cls, data: tuple[int, int, str]) -> "ScoreDB":
         return cls(player_name=data[2], score=data[1])
 
     @classmethod
@@ -151,7 +152,7 @@ class CharacterSaveDB:
         return cls(
             name=data[1],
             hp=data[2],
-            equipement=[Item.get_from_name(db, items)
+            equipement=[Item.get_from_name(db, item_name[0])
                         for item_name in items]
         )
 
@@ -198,10 +199,10 @@ class SaveDB:
         equipe=[CharacterSaveDB.from_dict(db, char) for char in savedChars]
         db.execute(f"SELECT * FROM MonsterSave where id_save = ?", (data[0],))
         savedMonsters = db.fetchall()
-        monsters=[MonsterSaveDB.from_dict(mon) for mon in savedMonsters]
+        monsters=[MonsterSaveDB.from_dict(db, mon) for mon in savedMonsters]
         db.execute(f"SELECT item_name FROM Inventory where id_save = ?", (data[0],))
         savedInventory = db.fetchall()
-        inventaire=[Item.from_dict(db, item_name) for item_name in savedInventory]
+        inventaire=[Item.get_from_name(db, item_name[0]) for item_name in savedInventory]
         return cls(
             player_name=data[1],
             score=data[2],
@@ -225,13 +226,15 @@ class SaveDB:
 
     def save(self, db : sqlite3.Cursor) -> None:
         # Une seule sauvegarde par joueur : on écrase l'ancienne
-        db.execute(f"INSERT OR REPLACE INTO Save (id, player_name, score, current_wave) VALUES (?, ?, ?, ?)", (self.id, self.player_name, self.score, self.vague_actuelle))
-        db.commit()
+        # je veux recuperer le plus grand id dans la db save
+        db.execute(f"SELECT MAX(id) FROM Save WHERE player_name = ?", (self.player_name,))
+        max_id = db.fetchone()[0]
+        id = max_id + 1 if max_id is not None else 1
+        db.execute(f"INSERT OR REPLACE INTO Save (id, player_name, score, current_wave) VALUES (?, ?, ?, ?)", (id, self.player_name, self.score, self.vague_actuelle))
 
     @classmethod
     def delete(cls, db : sqlite3.Cursor, player_name: str) -> None:
         db.execute(f"DELETE FROM Save WHERE player_name = ?", (player_name,))
-        db.commit()
 
 
 @dataclass
@@ -252,13 +255,13 @@ class Item:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Item":
+    def from_dict(cls, data: tuple, db: sqlite3.Cursor) -> "Item":
         return cls(
-            name=data["name"],
-            item_type=data["item_type"],
-            rarity=data["rarity"],
-            effect=data["effect"],
-            consumable=data["consumable"]
+            name=data[0],
+            item_type=data[1],
+            rarity=data[2],
+            effect={row[0]: row[1] for row in db.execute(f"SELECT type, value FROM Effect WHERE item_name = ?", (data[0],)).fetchall()},
+            consumable=data[3] == 1
         )
 
     @classmethod
@@ -275,7 +278,7 @@ class Item:
         item_data = db.fetchone()
         if item_data is None:
             raise ValueError(f"Item inconnu : {name}")
-        return cls.from_dict(item_data)
+        return cls.from_dict(item_data, db)
 
     def to_game_item(self, db : sqlite3.Cursor, item_multiplier: float = 1.0) -> "Equipable | Consumable":
         from game_classes import Consumable, Equipable
@@ -317,7 +320,7 @@ class VagueDB:
 
     @classmethod
     def get_wave(cls, db: sqlite3.Cursor, vague_bornee: int):
-        wave = db.execute(f"SELECT * FROM Vague WHERE start_number <= ? AND end_number >= ?", (vague_bornee, vague_bornee)).fetchone()
+        wave = db.execute(f"SELECT * FROM Wave WHERE start_number <= ? AND end_number >= ?", (vague_bornee, vague_bornee)).fetchone()
         if wave is None:
             raise ValueError(f"Aucune vague trouvée pour le numéro {vague_bornee}")
         return wave
@@ -326,13 +329,13 @@ class VagueDB:
     def get_enemies(cls, db: sqlite3.Cursor, vague_bornee: int, lap: int) -> List["Enemy"]:
         wave = cls.get_wave(db, vague_bornee)
         difficulty = Difficulty.get_difficulty(db, lap)
-        possible_monsters = [MonsterDB.from_dict(db, mon)
-                             for mon in db.execute(f"SELECT * FROM WaveMonsters WHERE start_number = ? AND end_number = ?", (wave[0], wave[1])).fetchall()]
+        wave_monster_names = db.execute(f"SELECT monster_name FROM WaveMonsters WHERE wave_id = ?", (wave[0],)).fetchall()
+        possible_monsters = [MonsterDB.find_by_name(db, name[0]) for name in wave_monster_names]
         return [mon.to_enemy(db, difficulty) for mon in possible_monsters]
 
     @classmethod
     def _get_max_wave(cls, db: sqlite3.Cursor) -> int:
-        max_wave_record = db.execute(f"SELECT * FROM Vague ORDER BY end_number DESC LIMIT 1").fetchone()
+        max_wave_record = db.execute(f"SELECT * FROM Wave ORDER BY end_number DESC LIMIT 1").fetchone()
         if max_wave_record is None:
             raise ValueError(
                 "Impossible de déterminer le nombre maximum de vagues")
@@ -357,13 +360,13 @@ class Difficulty:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Difficulty":
+    def from_dict(cls, data:tuple) -> "Difficulty":
         return cls(
-            lap=data["lap"],
-            health_multiplier=data["health_multiplier"],
-            attack_multiplier=data["attack_multiplier"],
-            defense_multiplier=data["defense_multiplier"],
-            item_multiplier=data["item_multiplier"]
+            lap=data[0],
+            health_multiplier=data[1],
+            attack_multiplier=data[2],
+            defense_multiplier=data[3],
+            item_multiplier=data[4]
         )
 
     @classmethod

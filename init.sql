@@ -146,16 +146,20 @@ INSERT OR IGNORE INTO "Difficulty" ("lap", "health_multiplier", "defense_multipl
 	(3, 1.5, 1.3, 1.5, 1.25),
 	(4, 2.0, 1.6, 2.0, 1.5);
 
--- Objets
+-- Objets (armures,ARMES , potions)
 INSERT OR IGNORE INTO "Item" ("name", "item_type", "rarity", "consumable") VALUES
-	('Potion', 'consumable', 'Common', 1),
-	('Grande Potion', 'consumable', 'Rare', 1),
-	('Casque de Fer', 'armor', 'Common', 0),
-	('Bouclier de Bois', 'armor', 'Common', 0),
-	('Bottes de Cuir', 'armor', 'Rare', 0),
-	('Elixir de Mana', 'consumable', 'Rare', 1),
-	('Armure du Dragon', 'armor', 'Legendary', 0),
-	('Gantelets du Dragon', 'armor', 'Epic', 0);
+	('Potion', 'Potion', 'Common', 1),
+	('Grande Potion', 'Potion', 'Rare', 1),
+	('Potion de force', 'Potion', 'Epic', 1),
+	('Casque de Fer', 'Armor', 'Common', 0),
+	('Bouclier de Bois', 'Armor', 'Common', 0),
+	('Bottes de Cuir', 'Armor', 'Rare', 0),
+	('Gantelets du Dragon', 'Armor', 'Epic', 0),
+	('Armure du Dragon', 'Armor', 'Legendary', 0),
+	('Epée de Fer', 'Weapon', 'Common', 0),
+	('Arc Élémentaire', 'Weapon', 'Rare', 0),
+	('Bâton de Sagesse', 'Weapon', 'Epic', 0),
+	('Hache du Destructeur', 'Weapon', 'Legendary', 0);
 
 INSERT OR IGNORE INTO "Rarity" ("name", "drop_rate") VALUES
 	('Common', 0.60),
@@ -163,25 +167,21 @@ INSERT OR IGNORE INTO "Rarity" ("name", "drop_rate") VALUES
 	('Epic', 0.08),
 	('Legendary', 0.02);
 
--- Effets des objets (plusieurs effets possibles pour un même objet)
-INSERT OR IGNORE INTO "Effect" ("id", "type", "value", "item_name") VALUES
-	(1, 'heal', 50, 'Potion'),
-	(2, 'speed', 5, 'Potion'),
-	(3, 'heal', 120, 'Grande Potion'),
-	(4, 'defense', 12, 'Grande Potion'),
-	(5, 'defense', 8, 'Casque de Fer'),
-	(6, 'health', 20, 'Casque de Fer'),
-	(7, 'defense', 10, 'Bouclier de Bois'),
-	(8, 'attack', 4, 'Bouclier de Bois'),
-	(9, 'defense', 18, 'Bottes de Cuir'),
-	(10, 'speed', 12, 'Bottes de Cuir'),
-	(11, 'defense', 25, 'Armure du Dragon'),
-	(12, 'health', 40, 'Armure du Dragon'),
-	(13, 'mana', 80, 'Elixir de Mana'),
-	(14, 'heal', 30, 'Elixir de Mana'),
-	(15, 'defense', 35, 'Gantelets du Dragon'),
-	(16, 'attack', 15, 'Gantelets du Dragon');
 
+-- Effets des objets : seuls "hp", "defense" et "attack" sont utilisés
+INSERT OR IGNORE INTO "Effect" ("id", "type", "value", "item_name") VALUES
+	(1, 'hp', 20, 'Potion'),
+	(2, 'hp', 50, 'Grande Potion'),
+	(3, 'attack', 30, 'Potion de force'),
+	(4, 'defense', 5, 'Casque de Fer'),
+	(5, 'defense', 3, 'Bouclier de Bois'),
+	(6, 'defense', 7, 'Bottes de Cuir'),
+	(7, 'defense', 15, 'Gantelets du Dragon'),
+	(8, 'defense', 25, 'Armure du Dragon'),
+	(9, 'attack', 10, 'Epée de Fer'),
+	(10, 'attack', 15, 'Arc Élémentaire'),
+	(11, 'attack', 20, 'Bâton de Sagesse'),
+	(12, 'attack', 30, 'Hache du Destructeur');
 -- Monstres
 INSERT OR IGNORE INTO "Monster" ("name", "hp", "defense", "attack") VALUES
 	('Slime', 30, 5, 8),
@@ -199,7 +199,7 @@ INSERT OR IGNORE INTO "MonsterDrops" ("id", "monster_name", "item_name") VALUES
 	(5, 'Squelette', 'Grande Potion'),
 	(6, 'Dragon', 'Gantelets du Dragon'),
 	(7, 'Dragon', 'Armure du Dragon'),
-	(8, 'Loup Noir', 'Elixir de Mana'),
+	(8, 'Loup Noir', 'Potion de force'),
 	(9, 'Dragon', 'Bottes de Cuir');
 
 -- Vagues : plusieurs monstres dans chaque vague
@@ -254,14 +254,7 @@ INSERT OR IGNORE INTO "CharacterSave" ("id", "name", "hp", "id_save") VALUES
 	(6, 'Voleur', 100, 2),
 	(7, 'Ranger', 110, 3),
 	(8, 'Mage', 90, 3),
-	(9, 'Voleur', 100, 3),
-	(10, 'Ranger', 110, 1),
-	(11, 'Chevalier', 150, 2),
-	(12, 'Mage', 90, 2),
-	(13, 'Ranger', 110, 2),
-	(14, 'Chevalier', 150, 3),
-	(15, 'Mage', 90, 3),
-	(16, 'Ranger', 110, 3);
+	(9, 'Voleur', 100, 3);
 
 -- Personnages de base
 INSERT OR IGNORE INTO "Character" ("name", "hp", "defense", "attack") VALUES
@@ -292,8 +285,8 @@ INSERT OR IGNORE INTO "Inventory" ("id", "id_save", "item_name") VALUES
 	(2, 1, 'Casque de Fer'),
 	(3, 1, 'Bouclier de Bois'),
 	(4, 2, 'Grande Potion'),
-	(5, 2, 'Bottes de Cuir'),
-	(6, 2, 'Elixir de Mana'),
+	(5, 2, 'Bottes de Cuir'),	
+	(6, 2, 'Potion de force'),
 	(7, 3, 'Armure du Dragon'),
 	(8, 3, 'Gantelets du Dragon'),
 	(9, 3, 'Potion');

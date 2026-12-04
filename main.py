@@ -6,10 +6,13 @@ from affichage import Affichage
 from game_classes import Game, Player, Vague
 from vues import OPTIONS_ECRAN_TITRE, VueEcranTitre
 
+import sqlite3
+
 
 def main():
     client = MongoClient(os.getenv("MONGO_URL"))
-    db = client["game_db"]
+    conn = sqlite3.connect('db.db')
+    db = conn.cursor()
     game = Game(Player("Joueur", 0, [], []), db, Vague(1, [], db))
 
     try:
