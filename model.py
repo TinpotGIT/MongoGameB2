@@ -90,7 +90,7 @@ class MonsterDB:
         result = db.fetchone()
         return cls.from_dict(db, result) if result else None
 
-    def to_enemy(self, db, difficulty: "Difficulty") -> "Enemy":
+    def to_enemy(self, db: sqlite3.Cursor, difficulty: "Difficulty") -> "Enemy":
         """Construit un ennemi de jeu avec les multiplicateurs du lap appliqués."""
         from game_classes import Enemy
 
@@ -118,7 +118,7 @@ class ScoreDB:
         }
 
     @classmethod
-    def from_dict(cls, data: tuple[int, int, str]) -> "ScoreDB":
+    def from_dict(cls, db : sqlite3.Cursor, data: tuple[int, int, str]) -> "ScoreDB":
         return cls(player_name=data[2], score=data[1])
 
     @classmethod
@@ -145,7 +145,7 @@ class CharacterSaveDB:
         }
 
     @classmethod
-    def from_dict(cls, db, data: Dict[str, Any]) -> "CharacterSaveDB":
+    def from_dict(cls, db : sqlite3.Cursor, data: Dict[str, Any]) -> "CharacterSaveDB":
         db.execute(f"SELECT item_name FROM CharacterEquipment where id_charactersave = ?", (data[3],))
         items = db.fetchall()
         return cls(
@@ -168,7 +168,7 @@ class MonsterSaveDB:
         }
 
     @classmethod
-    def from_dict(cls, data: tuple) -> "MonsterSaveDB":
+    def from_dict(cls, db : sqlite3.Cursor, data: tuple) -> "MonsterSaveDB":
         return cls(name=data[1], hp=data[2])
 
 
@@ -192,40 +192,46 @@ class SaveDB:
         }
 
     @classmethod
-    def from_dict(cls, db, data: tuple) -> "SaveDB":
+    def from_dict(cls, db : sqlite3.Cursor, data: tuple) -> "SaveDB":
+        db.execute(f"SELECT * FROM CharacterSave where id_save = ?", (data[0],))
+        savedChars = db.fetchall()
+        equipe=[CharacterSaveDB.from_dict(db, char) for char in savedChars]
+        db.execute(f"SELECT * FROM MonsterSave where id_save = ?", (data[0],))
+        savedMonsters = db.fetchall()
+        monsters=[MonsterSaveDB.from_dict(mon) for mon in savedMonsters]
+        db.execute(f"SELECT item_name FROM Inventory where id_save = ?", (data[0],))
+        savedInventory = db.fetchall()
+        inventaire=[Item.from_dict(db, item_name) for item_name in savedInventory]
         return cls(
             player_name=data[1],
             score=data[2],
-            vague_actuelle=data.get("vague_actuelle", 1),
-            equipe=[CharacterSaveDB.from_dict(db, char)
-                    for char in data.get("equipe", [])],
-            monsters=[MonsterSaveDB.from_dict(mon)
-                      for mon in data.get("monsters", [])],
-            inventaire=[Item.get_from_name(db, item_name)
-                        for item_name in data.get("inventaire", [])]
+            vague_actuelle=data[3],
+            equipe=equipe,
+            monsters=monsters,
+            inventaire=inventaire
         )
 
     @classmethod
-    def find_all(cls, db) -> List["SaveDB"]:
-        return [cls.from_dict(db, result)
-                for result in db["saves"].find().sort("player_name", 1)]
+    def find_all(cls, db : sqlite3.Cursor) -> List["SaveDB"]:
+        db.execute(f"SELECT * FROM Save")
+        results = db.fetchall()
+        return [cls.from_dict(db, result) for result in results]
 
     @classmethod
-    def find_by_player(cls, db, player_name: str) -> Optional["SaveDB"]:
-        result = db["saves"].find_one({"player_name": player_name})
+    def find_by_player(cls, db : sqlite3.Cursor, player_name: str) -> Optional["SaveDB"]:
+        db.execute(f"SELECT * FROM Save WHERE player_name = ?", (player_name,))
+        result = db.fetchone()
         return cls.from_dict(db, result) if result else None
 
-    def save(self, db) -> None:
+    def save(self, db : sqlite3.Cursor) -> None:
         # Une seule sauvegarde par joueur : on écrase l'ancienne
-        db["saves"].replace_one(
-            {"player_name": self.player_name},
-            self.__dict__(),
-            upsert=True
-        )
+        db.execute(f"INSERT OR REPLACE INTO Save (id, player_name, score, current_wave) VALUES (?, ?, ?, ?)", (self.id, self.player_name, self.score, self.vague_actuelle))
+        db.commit()
 
     @classmethod
-    def delete(cls, db, player_name: str) -> None:
-        db["saves"].delete_one({"player_name": player_name})
+    def delete(cls, db : sqlite3.Cursor, player_name: str) -> None:
+        db.execute(f"DELETE FROM Save WHERE player_name = ?", (player_name,))
+        db.commit()
 
 
 @dataclass
@@ -256,20 +262,22 @@ class Item:
         )
 
     @classmethod
-    def get_drop_rate(cls, db, rarity: str) -> float:
-        rarity_record = db["rarities"].find_one({"name": rarity})
+    def get_drop_rate(cls, db : sqlite3.Cursor, rarity: str) -> float:
+        db.execute(f"SELECT drop_rate FROM Rarity where name = ?", (rarity,))
+        rarity_record = db.fetchone()
         if rarity_record is None:
             raise ValueError(f"Rareté inconnue : {rarity}")
-        return float(rarity_record.get("drop_rate", 0))
+        return rarity_record[0]
 
     @classmethod
-    def get_from_name(cls, db, name: str) -> "Item":
-        item_data = db["items"].find_one({"name": name})
+    def get_from_name(cls, db : sqlite3.Cursor, name: str) -> "Item":
+        db.execute(f"SELECT * FROM Item WHERE name = ?", (name,))
+        item_data = db.fetchone()
         if item_data is None:
             raise ValueError(f"Item inconnu : {name}")
         return cls.from_dict(item_data)
 
-    def to_game_item(self, db, item_multiplier: float = 1.0) -> "Equipable | Consumable":
+    def to_game_item(self, db : sqlite3.Cursor, item_multiplier: float = 1.0) -> "Equipable | Consumable":
         from game_classes import Consumable, Equipable
 
         item_class = Consumable if self.consumable else Equipable
@@ -298,38 +306,37 @@ class VagueDB:
         }
 
     @classmethod
-    def find_wave_number(cls, db, vague_actuelle: int) -> int:
+    def find_wave_number(cls, db: sqlite3.Cursor, vague_actuelle: int) -> int:
         """Ramène le numéro de vague dans [1, max_wave] (les vagues bouclent à chaque lap)."""
         max_wave = cls._get_max_wave(db)
         return (vague_actuelle - 1) % max_wave + 1
 
     @classmethod
-    def get_lap(cls, db, vague_actuelle: int) -> int:
+    def get_lap(cls, db: sqlite3.Cursor, vague_actuelle: int) -> int:
         return (vague_actuelle - 1) // cls._get_max_wave(db) + 1
 
     @classmethod
-    def get_wave(cls, db, vague_bornee: int) -> Dict[str, Any]:
-        wave = db["vagues"].find_one({"start_number": {"$lte": vague_bornee},
-                                      "end_number": {"$gte": vague_bornee}})
+    def get_wave(cls, db: sqlite3.Cursor, vague_bornee: int):
+        wave = db.execute(f"SELECT * FROM Vague WHERE start_number <= ? AND end_number >= ?", (vague_bornee, vague_bornee)).fetchone()
         if wave is None:
             raise ValueError(f"Aucune vague trouvée pour le numéro {vague_bornee}")
         return wave
 
     @classmethod
-    def get_enemies(cls, db, vague_bornee: int, lap: int) -> List["Enemy"]:
+    def get_enemies(cls, db: sqlite3.Cursor, vague_bornee: int, lap: int) -> List["Enemy"]:
         wave = cls.get_wave(db, vague_bornee)
         difficulty = Difficulty.get_difficulty(db, lap)
         possible_monsters = [MonsterDB.from_dict(db, mon)
-                             for mon in wave.get("monsters", [])]
+                             for mon in db.execute(f"SELECT * FROM WaveMonsters WHERE start_number = ? AND end_number = ?", (wave[0], wave[1])).fetchall()]
         return [mon.to_enemy(db, difficulty) for mon in possible_monsters]
 
     @classmethod
-    def _get_max_wave(cls, db) -> int:
-        max_wave_record = db["vagues"].find_one(sort=[("end_number", -1)])
+    def _get_max_wave(cls, db: sqlite3.Cursor) -> int:
+        max_wave_record = db.execute(f"SELECT * FROM Vague ORDER BY end_number DESC LIMIT 1").fetchone()
         if max_wave_record is None:
             raise ValueError(
                 "Impossible de déterminer le nombre maximum de vagues")
-        return max_wave_record.get("end_number", 1)
+        return max_wave_record[1]
 
 
 @dataclass
@@ -360,11 +367,11 @@ class Difficulty:
         )
 
     @classmethod
-    def get_difficulty(cls, db, lap: int) -> "Difficulty":
-        diff_record = db["difficulty"].find_one({"lap": lap})
+    def get_difficulty(cls, db: sqlite3.Cursor, lap: int) -> "Difficulty":
+        diff_record = db.execute(f"SELECT * FROM Difficulty WHERE lap = ?", (lap,)).fetchone()
         if diff_record is None:
             # Au-delà du dernier lap défini, on garde la difficulté maximale
-            diff_record = db["difficulty"].find_one(sort=[("lap", -1)])
+            diff_record = db.execute(f"SELECT * FROM Difficulty ORDER BY lap DESC LIMIT 1").fetchone()
         if diff_record is None:
             raise ValueError(
                 f"Impossible de trouver la difficulté pour le LAP {lap}")

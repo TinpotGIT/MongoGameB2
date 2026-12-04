@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS "Save" (
 	"id" INTEGER NOT NULL,
 	"player_name" TEXT,
 	"score" INTEGER,
+	"current_wave" INTEGER,
 	PRIMARY KEY("id"),
 	FOREIGN KEY ("id") REFERENCES "MonsterSave"("id_save")
 	ON UPDATE NO ACTION ON DELETE NO ACTION,
@@ -128,9 +129,10 @@ CREATE TABLE IF NOT EXISTS "CharacterEquipment" (
 );
 
 CREATE TABLE IF NOT EXISTS "Inventory" (
-	"id_save" INTEGER NOT NULL,
-	"item_name" TEXT NOT NULL,
-	PRIMARY KEY("id_save", "item_name"),
+	"id" INTEGER NOT NULL,
+	"id_save" INTEGER,
+	"item_name" TEXT,
+	PRIMARY KEY("id"),
 	FOREIGN KEY ("id_save") REFERENCES "Save"("id")
 	ON UPDATE NO ACTION ON DELETE NO ACTION,
 	FOREIGN KEY ("item_name") REFERENCES "Item"("name")
@@ -279,24 +281,22 @@ INSERT OR IGNORE INTO "MonsterSave" ("id", "name", "hp", "id_save") VALUES
 	(7, 'Orc', 100, 3);
 
 -- Sauvegardes et inventaires
-INSERT OR IGNORE INTO "Save" ("id", "player_name", "score") VALUES
-	(1, 'Alice', 1250),
-	(2, 'Bob', 980),
-	(3, 'Chloe', 2100);
+INSERT OR IGNORE INTO "Save" ("id", "player_name", "score", "current_wave") VALUES
+	(1, 'Alice', 1250, 2),
+	(2, 'Bob', 980, 15),
+	(3, 'Chloe', 2100, 4);
 
 -- Plusieurs objets dans chaque inventaire
-INSERT OR IGNORE INTO "Inventory" ("id_save", "item_name") VALUES
-	(1, 'Potion'),
-	(1, 'Grande Potion'),
-	(1, 'Casque de Fer'),
-	(1, 'Bouclier de Bois'),
-	(2, 'Elixir de Mana'),
-	(2, 'Bottes de Cuir'),
-	(2, 'Gantelets du Dragon'),
-	(3, 'Grande Potion'),
-	(3, 'Armure du Dragon'),
-	(3, 'Potion'),
-	(3, 'Elixir de Mana');
+INSERT OR IGNORE INTO "Inventory" ("id", "id_save", "item_name") VALUES
+	(1, 1, 'Potion'),
+	(2, 1, 'Casque de Fer'),
+	(3, 1, 'Bouclier de Bois'),
+	(4, 2, 'Grande Potion'),
+	(5, 2, 'Bottes de Cuir'),
+	(6, 2, 'Elixir de Mana'),
+	(7, 3, 'Armure du Dragon'),
+	(8, 3, 'Gantelets du Dragon'),
+	(9, 3, 'Potion');
 
 -- Classement
 INSERT OR IGNORE INTO "Score" ("id", "value", "player_name") VALUES
