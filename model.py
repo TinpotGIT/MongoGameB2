@@ -27,7 +27,7 @@ class CharacterDB:
         }
 
     @classmethod
-    def from_dict(cls, data: tuple) -> "CharacterDB":
+    def from_tuple(cls, data: tuple) -> "CharacterDB":
         return cls(
             name=data[0],
             hp=data[1],
@@ -39,13 +39,13 @@ class CharacterDB:
     def find_by_name(cls, db : sqlite3.Cursor, name: str) -> Optional["CharacterDB"]:
         db.execute(f"SELECT * FROM Character where name = ?", (name,))
         result = db.fetchone()
-        return cls.from_dict(result) if result else None
+        return cls.from_tuple(result) if result else None
 
     @classmethod
     def find_all(cls, db : sqlite3.Cursor) -> List["CharacterDB"]:
         db.execute(f"SELECT * FROM Character")
         table = db.fetchall()
-        return [cls.from_dict(result) for result in table]
+        return [cls.from_tuple(result) for result in table]
 
 
 @dataclass
@@ -66,7 +66,7 @@ class MonsterDB:
         }
 
     @classmethod
-    def from_dict(cls, db, data: tuple) -> "MonsterDB":
+    def from_tuple(cls, db, data: tuple) -> "MonsterDB":
         db.execute(f"SELECT item_name FROM MonsterDrops where monster_name = ?", (data[0],))
         items = db.fetchall()
         print(items)
@@ -83,13 +83,13 @@ class MonsterDB:
     def find_all(cls, db : sqlite3.Cursor) -> List["MonsterDB"]:
         db.execute(f"SELECT * FROM Monster")
         table = db.fetchall()
-        return [cls.from_dict(db, result) for result in table]
+        return [cls.from_tuple(db, result) for result in table]
     
     @classmethod
     def find_by_name(cls, db : sqlite3.Cursor, name: str) -> Optional["MonsterDB"]:
         db.execute(f"SELECT * FROM Monster where name = ?", (name,))
         result = db.fetchone()
-        return cls.from_dict(db, result) if result else None
+        return cls.from_tuple(db, result) if result else None
 
     def to_enemy(self, db: sqlite3.Cursor, difficulty: "Difficulty") -> "Enemy":
         """Construit un ennemi de jeu avec les multiplicateurs du lap appliqués."""
@@ -119,14 +119,14 @@ class ScoreDB:
         }
 
     @classmethod
-    def from_dict(cls, data: tuple[int, int, str]) -> "ScoreDB":
+    def from_tuple(cls, data: tuple[int, int, str]) -> "ScoreDB":
         return cls(player_name=data[2], score=data[1])
 
     @classmethod
     def get_leaderboard(cls, db : sqlite3.Cursor, limit: int = 10) -> List["ScoreDB"]:
         db.execute(f"SELECT * FROM Score ORDER BY value")
         results = db.fetchmany(limit)
-        return [cls.from_dict(result) for result in results]
+        return [cls.from_tuple(result) for result in results]
 
     def save(self, db : sqlite3.Cursor) -> None:
         db.execute(f"INSERT INTO Score (value, player_name) VALUES (?, ?)", (self.score, self.player_name))
@@ -146,7 +146,7 @@ class CharacterSaveDB:
         }
 
     @classmethod
-    def from_dict(cls, db : sqlite3.Cursor, data: Dict[str, Any]) -> "CharacterSaveDB":
+    def from_tuple(cls, db : sqlite3.Cursor, data: Dict[str, Any]) -> "CharacterSaveDB":
         db.execute(f"SELECT item_name FROM CharacterEquipment where id_charactersave = ?", (data[3],))
         items = db.fetchall()
         return cls(
@@ -169,7 +169,7 @@ class MonsterSaveDB:
         }
 
     @classmethod
-    def from_dict(cls, db : sqlite3.Cursor, data: tuple) -> "MonsterSaveDB":
+    def from_tuple(cls, db : sqlite3.Cursor, data: tuple) -> "MonsterSaveDB":
         return cls(name=data[1], hp=data[2])
 
 
@@ -193,13 +193,13 @@ class SaveDB:
         }
 
     @classmethod
-    def from_dict(cls, db : sqlite3.Cursor, data: tuple) -> "SaveDB":
+    def from_tuple(cls, db : sqlite3.Cursor, data: tuple) -> "SaveDB":
         db.execute(f"SELECT * FROM CharacterSave where id_save = ?", (data[0],))
         savedChars = db.fetchall()
-        equipe=[CharacterSaveDB.from_dict(db, char) for char in savedChars]
+        equipe=[CharacterSaveDB.from_tuple(db, char) for char in savedChars]
         db.execute(f"SELECT * FROM MonsterSave where id_save = ?", (data[0],))
         savedMonsters = db.fetchall()
-        monsters=[MonsterSaveDB.from_dict(db, mon) for mon in savedMonsters]
+        monsters=[MonsterSaveDB.from_tuple(db, mon) for mon in savedMonsters]
         db.execute(f"SELECT item_name FROM Inventory where id_save = ?", (data[0],))
         savedInventory = db.fetchall()
         inventaire=[Item.get_from_name(db, item_name[0]) for item_name in savedInventory]
@@ -216,13 +216,13 @@ class SaveDB:
     def find_all(cls, db : sqlite3.Cursor) -> List["SaveDB"]:
         db.execute(f"SELECT * FROM Save")
         results = db.fetchall()
-        return [cls.from_dict(db, result) for result in results]
+        return [cls.from_tuple(db, result) for result in results]
 
     @classmethod
     def find_by_player(cls, db : sqlite3.Cursor, player_name: str) -> Optional["SaveDB"]:
         db.execute(f"SELECT * FROM Save WHERE player_name = ?", (player_name,))
         result = db.fetchone()
-        return cls.from_dict(db, result) if result else None
+        return cls.from_tuple(db, result) if result else None
 
     def save(self, db : sqlite3.Cursor) -> None:
         # Une seule sauvegarde par joueur : on écrase l'ancienne
@@ -255,7 +255,7 @@ class Item:
         }
 
     @classmethod
-    def from_dict(cls, data: tuple, db: sqlite3.Cursor) -> "Item":
+    def from_tuple(cls, data: tuple, db: sqlite3.Cursor) -> "Item":
         return cls(
             name=data[0],
             item_type=data[1],
@@ -278,7 +278,7 @@ class Item:
         item_data = db.fetchone()
         if item_data is None:
             raise ValueError(f"Item inconnu : {name}")
-        return cls.from_dict(item_data, db)
+        return cls.from_tuple(item_data, db)
 
     def to_game_item(self, db : sqlite3.Cursor, item_multiplier: float = 1.0) -> "Equipable | Consumable":
         from game_classes import Consumable, Equipable
@@ -360,7 +360,7 @@ class Difficulty:
         }
 
     @classmethod
-    def from_dict(cls, data:tuple) -> "Difficulty":
+    def from_tuple(cls, data:tuple) -> "Difficulty":
         return cls(
             lap=data[0],
             health_multiplier=data[1],
@@ -378,7 +378,7 @@ class Difficulty:
         if diff_record is None:
             raise ValueError(
                 f"Impossible de trouver la difficulté pour le LAP {lap}")
-        return cls.from_dict(diff_record)
+        return cls.from_tuple(diff_record)
 
 
 @dataclass
