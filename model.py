@@ -5,6 +5,7 @@ Les classes de jeu (game_classes.py) sont construites à partir de ces DTO.
 """
 from dataclasses import dataclass
 from typing import Dict, List, Any, Optional, TYPE_CHECKING
+import sqlite3
 
 if TYPE_CHECKING:
     from game_classes import Enemy, Equipable, Consumable
@@ -26,22 +27,25 @@ class CharacterDB:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "CharacterDB":
+    def from_dict(cls, data: tuple) -> "CharacterDB":
         return cls(
-            name=data["name"],
-            hp=data["hp"],
-            defense=data["defense"],
-            attack=data["attack"]
+            name=data[0],
+            hp=data[1],
+            defense=data[2],
+            attack=data[3]
         )
-
+    
     @classmethod
-    def find_by_name(cls, db, name: str) -> Optional["CharacterDB"]:
-        result = db["characters"].find_one({"name": name})
+    def find_by_name(cls, db : sqlite3.Cursor, name: str) -> Optional["CharacterDB"]:
+        db.execute(f"SELECT * FROM Character where name = ?", (name,))
+        result = db.fetchone()
         return cls.from_dict(result) if result else None
 
     @classmethod
-    def find_all(cls, db) -> List["CharacterDB"]:
-        return [cls.from_dict(result) for result in db["characters"].find()]
+    def find_all(cls, db : sqlite3.Cursor) -> List["CharacterDB"]:
+        db.execute(f"SELECT * FROM Character")
+        table = db.fetchall()
+        return [cls.from_dict(result) for result in table]
 
 
 @dataclass
@@ -63,22 +67,27 @@ class MonsterDB:
 
     @classmethod
     def from_dict(cls, db, data: Dict) -> "MonsterDB":
+        db.execute(f"SELECT item_name FROM MonsterDrops where monster_name = ?", (data[0],))
+        items = db.fetchall()
         return cls(
-            name=data["name"],
-            hp=data["hp"],
-            defense=data["defense"],
-            attack=data["attack"],
+            name=data[0],
+            hp=data[1],
+            defense=data[2],
+            attack=data[3],
             dropable=[Item.get_from_name(db, item_name)
-                      for item_name in data.get("dropable", [])]
+                      for item_name in items]
         )
 
     @classmethod
-    def find_all(cls, db) -> List["MonsterDB"]:
-        return [cls.from_dict(db, result) for result in db["monsters"].find()]
+    def find_all(cls, db : sqlite3.Cursor) -> List["MonsterDB"]:
+        db.execute(f"SELECT * FROM Monster")
+        table = db.fetchall()
+        return [cls.from_dict(db, result) for result in table]
 
     @classmethod
-    def find_by_name(cls, db, name: str) -> Optional["MonsterDB"]:
-        result = db["monsters"].find_one({"name": name})
+    def find_by_name(cls, db : sqlite3.Cursor, name: str) -> Optional["MonsterDB"]:
+        db.execute(f"SELECT * FROM Monster where name = ?", (name,))
+        result = db.fetchone()
         return cls.from_dict(db, result) if result else None
 
     def to_enemy(self, db, difficulty: "Difficulty") -> "Enemy":
@@ -109,16 +118,17 @@ class ScoreDB:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "ScoreDB":
-        return cls(player_name=data["player_name"], score=data["score"])
+    def from_dict(cls, data: tuple[int, int, str]) -> "ScoreDB":
+        return cls(player_name=data[2], score=data[1])
 
     @classmethod
-    def get_leaderboard(cls, db, limit: int = 10) -> List["ScoreDB"]:
-        results = db["scores"].find().sort("score", -1).limit(limit)
+    def get_leaderboard(cls, db : sqlite3.Cursor, limit: int = 10) -> List["ScoreDB"]:
+        db.execute(f"SELECT * FROM Score ORDER BY value")
+        results = db.fetchmany(limit)
         return [cls.from_dict(result) for result in results]
 
-    def save(self, db) -> None:
-        db["scores"].insert_one(self.__dict__())
+    def save(self, db : sqlite3.Cursor) -> None:
+        db.execute(f"INSERT INTO Score (value, player_name) VALUES (?, ?)", (self.score, self.player_name))
 
 
 @dataclass
@@ -136,11 +146,13 @@ class CharacterSaveDB:
 
     @classmethod
     def from_dict(cls, db, data: Dict[str, Any]) -> "CharacterSaveDB":
+        db.execute(f"SELECT item_name FROM CharacterEquipment where id_charactersave = ?", (data[3],))
+        items = db.fetchall()
         return cls(
-            name=data["name"],
-            hp=data["hp"],
-            equipement=[Item.get_from_name(db, item_name)
-                        for item_name in data.get("equipement", [])]
+            name=data[1],
+            hp=data[2],
+            equipement=[Item.get_from_name(db, items)
+                        for item_name in items]
         )
 
 
@@ -156,8 +168,8 @@ class MonsterSaveDB:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "MonsterSaveDB":
-        return cls(name=data["name"], hp=data["hp"])
+    def from_dict(cls, data: tuple) -> "MonsterSaveDB":
+        return cls(name=data[1], hp=data[2])
 
 
 @dataclass
@@ -180,10 +192,10 @@ class SaveDB:
         }
 
     @classmethod
-    def from_dict(cls, db, data: Dict[str, Any]) -> "SaveDB":
+    def from_dict(cls, db, data: tuple) -> "SaveDB":
         return cls(
-            player_name=data["player_name"],
-            score=data.get("score", 0),
+            player_name=data[1],
+            score=data[2],
             vague_actuelle=data.get("vague_actuelle", 1),
             equipe=[CharacterSaveDB.from_dict(db, char)
                     for char in data.get("equipe", [])],
